@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hot latitude</title>
+<meta name="claude:search" content="Hot latitude is a geography guessing game played on a spinning globe. Type a country and it lights up from cream to deep red the nearer its border is to a hidden country, with the distance shown. It has a new country each day, endless practice by continent, hints, streaks and a shareable result. Similar to Globle, Worldle and other daily country puzzles. A cobalt globe on a marigold background.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Gabarito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffc933,#07333a);--ink:light-dark(#1b1d4d,#fdf3dc);--panel:light-dark(#fffaf0,#0d444c);--soft:light-dark(#565577,#b9d0cd);--line:light-dark(#e6dcc6,#22606a);--btn:light-dark(#1b1d4d,#ffc933);--btnink:light-dark(#fff,#1b1d4d);--pick:light-dark(#ffe9a8,#16606b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,button,.num{font-family:Gabarito,Figtree,system-ui,sans-serif}
+h1{margin:0;font-size:clamp(30px,5vw,48px);line-height:1.05;font-weight:800}
+button,input,select{font-size:16px;color:inherit}
+button{min-height:44px;border:0;border-radius:12px;padding:0 16px;font-weight:600;background:transparent;cursor:pointer}
+button.main{background:var(--btn);color:var(--btnink)}
+button.line{box-shadow:inset 0 0 0 2px var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #e5383b;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:1240px;margin:auto;padding:16px max(16px,4vw) 40px;display:grid;gap:12px 40px;grid-template-columns:minmax(0,1fr)}
+.top{display:grid;gap:12px;align-content:end;position:relative;z-index:2}
+.head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+.modes{display:flex;background:var(--panel);border-radius:14px;padding:3px}
+.modes button{min-height:44px;padding:0 14px;border-radius:11px}
+.modes [aria-pressed=true]{background:var(--btn);color:var(--btnink)}
+form{display:flex;gap:8px;position:relative}
+#q{flex:1;height:50px;border:2px solid var(--ink);border-radius:12px;background:var(--panel);padding:0 14px}
+#q::placeholder{color:var(--soft);opacity:1}
+form button{height:50px}
+#opts{position:absolute;top:56px;left:0;right:0;margin:0;padding:6px;list-style:none;background:var(--panel);border-radius:12px;box-shadow:0 10px 30px #0005;z-index:5}
+#opts li{padding:10px 12px;border-radius:8px;cursor:pointer;min-height:44px}
+#opts [aria-selected=true]{background:var(--pick)}
+#msg{margin:0;min-height:24px;font-weight:600}
+.globe{position:relative}
+#c{display:block;width:100%;height:min(108vw,52vh);min-height:300px;touch-action:none;cursor:grab;color:var(--ink);border-radius:20px}
+#c:active{cursor:grabbing}
+.zoom{position:absolute;right:0;bottom:0;display:grid;gap:6px}
+.zoom button{width:44px;padding:0;font-size:24px;background:var(--panel)}
+.side{display:grid;gap:14px;align-content:start}
+@media(min-width:860px){main{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:auto 1fr;padding-top:32px}.globe{grid-column:1;grid-row:1/3}.top,.side{grid-column:2}.top{align-content:start}#c{height:min(calc(100vh - 80px),720px)}.globe{position:sticky;top:24px;align-self:start}}
+</style>
+<main>
+  <section class="top">
+    <div class="head">
+      <h1>Hot latitude</h1>
+      <div class="modes"><button id="daily" aria-pressed="true">Daily</button><button id="practice" aria-pressed="false">Practice</button></div>
+    </div>
+    <form id="f" autocomplete="off">
+      <input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="opts" aria-label="Your guess" placeholder="Type a country" autocapitalize="words" spellcheck="false" enterkeyhint="go" disabled>
+      <button class="main" id="go" disabled>Guess</button>
+      <ul id="opts" role="listbox" aria-label="Matching countries" hidden></ul>
+    </form>
+    <p id="msg" aria-live="polite">Loading the map…</p>
+  </section>
+  <section class="globe">
+    <canvas id="c" tabindex="0" role="img" aria-label="Globe. Drag or use the arrow keys to turn it, plus and minus to zoom."></canvas>
+    <div class="zoom"><button id="in" aria-label="Zoom in">+</button><button id="out" aria-label="Zoom out">−</button></div>
+  </section>
+  <section class="side">
+<style>
+.win{background:var(--btn);color:var(--btnink);border-radius:16px;padding:18px}
+.win h2{margin:0 0 4px;font-size:30px;line-height:1.1}
+.win p{margin:0 0 14px}
+.win div{display:flex;flex-wrap:wrap;gap:8px}
+.win button{background:var(--bg);color:var(--ink)}
+.scale{display:grid;gap:4px;font-size:14px}
+.scale i{height:12px;border-radius:6px;background:linear-gradient(90deg,#fff3d6,#ffd166 30%,#ff9a3c 58%,#f4512c 80%,#b3001b);box-shadow:0 0 0 2px var(--ink)}
+.scale span{display:flex;justify-content:space-between}
+#list{list-style:none;margin:0;padding:4px 16px;background:var(--panel);border-radius:16px}
+#list li{border-top:1px solid var(--line)}#list li:first-child{border:0}
+#list button{display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;padding:10px 0;text-align:left;border-radius:6px}
+#list .num{font-variant-numeric:tabular-nums}
+#list em{font:600 13px Figtree,sans-serif;color:var(--soft);margin-left:8px}
+#list u{grid-column:1/3;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+#list u b{display:block;height:100%;border-radius:4px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#hints{margin:0}
+.set{display:flex;flex-wrap:wrap;gap:4px 20px}
+.set label{display:flex;align-items:center;gap:8px;min-height:44px}
+.set input{width:20px;height:20px;accent-color:#e5383b}
+select{height:44px;border:2px solid var(--ink);border-radius:12px;background:var(--panel);padding:0 10px}
+small{font-size:13px;color:light-dark(#4b3f1d,#b9d0cd)}
+</style>
+    <div class="win" id="win" hidden><h2 id="wt"></h2><p id="wp"></p><div><button id="share">Copy result</button><button id="next">Play another</button></div></div>
+    <ul id="list" aria-label="Your guesses, nearest first" hidden></ul>
+    <div class="scale"><i></i><span><span>Far away</span><span>Sharing a border</span></span></div>
+    <p id="hints" hidden></p>
+    <div class="row">
+      <button class="line" id="hint">Hint</button><button class="line" id="quit">Give up</button>
+      <label id="regl" hidden>From <select id="reg"><option>World</option><option>Africa</option><option>Asia</option><option>Europe</option><option>North America</option><option>South America</option><option>Oceania</option></select></label>
+    </div>
+    <div class="set">
+      <label><input type="checkbox" id="borders">Show borders</label>
+      <label><input type="checkbox" id="tap">Tap the globe to guess</label>
+      <label><input type="checkbox" id="miles">Miles</label>
+    </div>
+    <small>197 countries: the 193 UN members plus Kosovo, Palestine, Taiwan and Vatican City. Distances are approximate, border to border. Map: Natural Earth, which draws borders by who controls the land.</small>
+  </section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),rad=Math.PI/180,KEY='hotlat.v1';
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const cv=$('c'),g=cv.getContext('2d');
+const fresh=()=>({mode:'daily',daily:null,prac:null,stats:{played:0,won:0,streak:0,last:0,best:0},opt:{borders:true,tap:false,miles:false,region:'World'}});
+let S=fresh(),C=[],LAND=[],byCode={},pos={lon:-new Date().getTimezoneOffset()/4,lat:15,k:1},W=0,H=0,R=100,cx=0,cy=0,dirty=true,fly=null,spin=true,vel=null,label=null,pulse=0,sel=-1,shown=[];
+
+/* ---------- state ---------- */
+const today=()=>{const d=new Date();return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,11,17))/864e5)+1};
+const order=()=>{let s=48271;const a=C.map(c=>c.code);for(let i=a.length-1;i>0;i--){s=s*48271%2147483647;const j=s%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const dailyCode=n=>{const o=order(),m=o.length;return o[((n*1)%m+m)%m]};
+const game=()=>S.mode==='daily'?S.daily:S.prac;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const newPrac=()=>{const r=S.opt.region,pool=C.filter(c=>(r==='World'||c.region===r)&&c.code!==S.prac?.ans);S.prac={ans:pool[Math.random()*pool.length|0].code,g:[],h:0,end:''}};
+const ensure=()=>{const n=today();if(!S.daily||S.daily.n!==n)S.daily={n,ans:dailyCode(n),g:[],h:0,end:''};if(!S.prac||!byCode[S.prac.ans])newPrac()};
+
+/* ---------- distance and heat ---------- */
+const km=(a,b)=>{const i=byCode[a].i,j=byCode[b].i;return i===j?0:i>j?C[i].km[j]:C[j].km[i]};
+const heat=d=>Math.max(0,1-Math.sqrt(d/16000));
+const stops=[[0,255,243,214],[.3,255,209,102],[.58,255,154,60],[.8,244,81,44],[1,179,0,27]];
+const tint=t=>{let i=1;while(i<4&&t>stops[i][0])i++;const a=stops[i-1],b=stops[i],u=Math.min(1,(t-a[0])/(b[0]-a[0]));return`rgb(${[1,2,3].map(k=>Math.round(a[k]+(b[k]-a[k])*u))})`};
+const color=c=>c===game().ans?'#14c47e':tint(heat(km(c,game().ans)));
+const fmt=d=>S.opt.miles?Math.round(d*.621371).toLocaleString('en')+' mi':d.toLocaleString('en')+' km';
+const word=d=>d===0?'Sharing a border':d<500?'Scorching':d<1500?'Hot':d<3500?'Warm':d<7000?'Cool':'Cold';
+
+/* ---------- globe ---------- */
+const vec=(x,y)=>{const c=Math.cos(y*rad);return[c*Math.cos(x*rad),c*Math.sin(x*rad),Math.sin(y*rad)]};
+const prep=shape=>shape.map(p=>{
+  const rings=p.map(r=>{const o=new Float32Array(r.length*1.5);for(let i=0,j=0;i<r.length;i+=2,j+=3)o.set(vec(r[i]/100,r[i+1]/100),j);return o});
+  let m=[0,0,0];const a=rings[0];for(let i=0;i<a.length;i+=3){m[0]+=a[i];m[1]+=a[i+1];m[2]+=a[i+2]}
+  const l=Math.hypot(...m)||1;m=m.map(v=>v/l);let w=1;for(let i=0;i<a.length;i+=3)w=Math.min(w,a[i]*m[0]+a[i+1]*m[1]+a[i+2]*m[2]);
+  return{rings,m,r:Math.acos(Math.max(-1,w))}});
+let M;
+const aim=()=>{const a=pos.lon*rad,b=pos.lat*rad,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b);M=[-sa,ca,-sb*ca,-sb*sa,cb,cb*ca,cb*sa,sb]};
+const proj=v=>[cx+(M[0]*v[0]+M[1]*v[1])*R*pos.k,cy-(M[2]*v[0]+M[3]*v[1]+M[4]*v[2])*R*pos.k,M[5]*v[0]+M[6]*v[1]+M[7]*v[2]];
+const trace=(p,polys)=>{
+  const K=R*pos.k,[a,b,c,d,e,f,h,n]=M;
+  for(const q of polys){
+    if(Math.acos(Math.max(-1,Math.min(1,f*q.m[0]+h*q.m[1]+n*q.m[2])))-q.r>Math.PI/2)continue;
+    for(const r of q.rings){
+      let was=false,pa=0;
+      for(let i=0;i<r.length;i+=3){
+        const x=r[i],y=r[i+1],z=r[i+2];let sx=a*x+b*y,sy=c*x+d*y+e*z;const hid=f*x+h*y+n*z<0;
+        if(hid){const l=Math.hypot(sx,sy)||1;sx/=l;sy/=l;const t=Math.atan2(sy,sx);
+          if(was){let dt=t-pa;if(dt>Math.PI)dt-=2*Math.PI;if(dt<-Math.PI)dt+=2*Math.PI;const s=Math.abs(dt)/.1|0;for(let j=1;j<=s;j++){const u=pa+dt*j/(s+1);p.lineTo(cx+Math.cos(u)*K,cy-Math.sin(u)*K)}}
+          pa=t}
+        was=hid;
+        i?p.lineTo(cx+sx*K,cy-sy*K):p.moveTo(cx+sx*K,cy-sy*K);
+      }
+      p.closePath();
+    }}};
+const grat=[];for(let x=-180;x<180;x+=30){const l=[];for(let y=-80;y<=80;y+=4)l.push(vec(x,y));grat.push(l)}for(let y=-60;y<=60;y+=30){const l=[];for(let x=-180;x<=180;x+=4)l.push(vec(x,y));grat.push(l)}
+const size=()=>{const b=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);W=b.width;H=b.height;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);R=Math.max(60,Math.min(W/2-20,(H-74)/2));cx=W/2;cy=R+22;dirty=true};
+const dot=(c,r,fill)=>{const[x,y,z]=proj(c.v);if(z<0)return;g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=fill;g.fill();return[x,y]};
+const draw=now=>{
+  aim();g.clearRect(0,0,W,H);
+  const ink=getComputedStyle(cv).color,stand='#e5383b';
+  /* stand */
+  g.lineCap='round';g.strokeStyle=stand;g.lineWidth=9;g.beginPath();g.arc(cx,cy,R+12,-Math.PI/2+.41,Math.PI/2+.41);g.stroke();
+  const by=cy+R+12;g.lineWidth=12;g.beginPath();g.moveTo(cx,by);g.lineTo(cx,by+18);g.stroke();
+  g.fillStyle=ink;g.beginPath();g.moveTo(cx-R*.46,H-2);g.quadraticCurveTo(cx-R*.3,by+14,cx,by+12);g.quadraticCurveTo(cx+R*.3,by+14,cx+R*.46,H-2);g.fill();
+  for(const s of[-1,1]){const t=-Math.PI/2*s*1+.41*1;const x=cx+Math.cos(t)*(R+8),y=cy+Math.sin(t)*(R+8);g.fillStyle=ink;g.beginPath();g.arc(x,y,7,0,7);g.fill()}
+  /* sea */
+  g.save();g.beginPath();g.arc(cx,cy,R,0,7);g.clip();
+  const s=g.createRadialGradient(cx-R*.4,cy-R*.45,R*.1,cx,cy,R*1.05);s.addColorStop(0,'#2f63d8');s.addColorStop(1,'#1a3fa6');g.fillStyle=s;g.fillRect(cx-R,cy-R,2*R,2*R);
+  g.strokeStyle='#ffffff1c';g.lineWidth=1;g.beginPath();for(const l of grat){let on=false;for(const v of l){const[x,y,z]=proj(v);if(z<0)on=false;else{on?g.lineTo(x,y):g.moveTo(x,y);on=true}}}g.stroke();
+  if(C.length){
+    const G=game(),done=new Set(G.g);if(G.end)done.add(G.ans);
+    g.fillStyle='#7ea4f4';g.beginPath();trace(g,LAND);for(const c of C)if(!done.has(c.code))trace(g,c.polys);g.fill();
+    if(S.opt.borders){g.strokeStyle='#1d46b4';g.lineWidth=.8;g.stroke()}
+    g.lineJoin='round';
+    for(const c of C)if(c.area<2500&&!done.has(c.code))dot(c,pos.k>2?3.2:1.8,'#a9c3fb');
+    for(const k of done){const c=byCode[k];g.beginPath();trace(g,c.polys);g.fillStyle=color(k);g.fill();g.strokeStyle='#1b1d4d';g.lineWidth=Math.min(1.2,.45*pos.k);g.stroke()}
+    for(const k of done){const c=byCode[k];if(c.area<12000&&Math.sqrt(c.area)/6371*R*pos.k<9){const p=dot(c,5.5,color(k));if(p)g.stroke()}}
+    if(pulse&&G.end){const[x,y,z]=proj(byCode[G.ans].v),t=(now-pulse)/1100;if(t<4&&!calm){dirty=true;if(z>0&&t>0){g.strokeStyle='#ffffff';g.globalAlpha=1-t%1;g.lineWidth=5;g.beginPath();g.arc(x,y,12+(t%1)*R*.6,0,7);g.stroke();g.globalAlpha=1}}else pulse=0}
+  }
+  /* shade */
+  const sh=g.createRadialGradient(cx-R*.35,cy-R*.4,R*.75,cx-R*.12,cy-R*.14,R*1.22);sh.addColorStop(0,'#0a154d00');sh.addColorStop(1,'#0a154d99');g.fillStyle=sh;g.fillRect(cx-R,cy-R,2*R,2*R);
+  if(label&&byCode[label]){const[x,y,z]=proj(byCode[label].v);if(z>.05){g.font='600 15px Gabarito,Figtree,sans-serif';const t=byCode[label].name,w=g.measureText(t).width+20,hw=w/2,lx=Math.max(cx-R*.96+hw,Math.min(cx+R*.96-hw,x));g.fillStyle='#1b1d4d';g.beginPath();g.roundRect(lx-hw,y-42,w,28,9);g.fill();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(t,lx,y-27.5)}}
+  g.restore();
+};
+const wrap=x=>((x+540)%360+360)%360-180;
+const go=(c,k)=>{spin=false;vel=null;const to={lon:c.at[0],lat:Math.max(-75,Math.min(75,c.at[1])),k:k||Math.max(pos.k,c.area<30000?2.4:1)};if(calm){pos=to;dirty=true;return}fly={a:{...pos},d:wrap(to.lon-pos.lon),to,t:performance.now()}};
+let last=0;
+const loop=now=>{const dt=Math.min(50,now-last);last=now;
+  if(fly){const t=Math.min(1,(now-fly.t)/900),e=t<.5?4*t**3:1-(-2*t+2)**3/2;pos={lon:wrap(fly.a.lon+fly.d*e),lat:fly.a.lat+(fly.to.lat-fly.a.lat)*e,k:fly.a.k+(fly.to.k-fly.a.k)*e};if(t===1)fly=null;dirty=true}
+  else if(vel){pos.lon=wrap(pos.lon+vel[0]*dt);pos.lat=Math.max(-88,Math.min(88,pos.lat+vel[1]*dt));const f=.994**dt;vel=[vel[0]*f,vel[1]*f];if(Math.hypot(...vel)<.002)vel=null;dirty=true}
+  else if(spin&&!calm&&C.length){pos.lon=wrap(pos.lon+dt*.006);dirty=true}
+  if(dirty&&!document.hidden){dirty=false;draw(now)}
+  requestAnimationFrame(loop)};
+const zoom=f=>{spin=false;fly=null;pos.k=Math.max(1,Math.min(9,pos.k*f));dirty=true};
+const turn=(dx,dy)=>{const q=1/(R*pos.k*rad),a=-dx*q/Math.max(.35,Math.cos(pos.lat*rad)),b=dy*q;pos.lon=wrap(pos.lon+a);pos.lat=Math.max(-88,Math.min(88,pos.lat+b));dirty=true;return[a,b]};
+const at=(x,y)=>{if(Math.hypot(x-cx,y-cy)>R)return;aim();let best,bd=14;for(const c of C)if(c.area<12000){const[a,b,z]=proj(c.v);const d=Math.hypot(a-x,b-y);if(z>0&&d<bd&&Math.sqrt(c.area)/6371*R*pos.k<12){bd=d;best=c}}if(best)return best;
+  g.save();g.setTransform(1,0,0,1,0,0);const hit=C.find(c=>{g.beginPath();trace(g,c.polys);return g.isPointInPath(x,y)});g.restore();return hit};
+const pts=new Map();let moved=0,lt=0,lv=null,gap=0;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===1)moved=0;else moved=99;gap=0;spin=false;fly=null;vel=null;lv=null});
+cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===2){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap)zoom(d/gap);gap=d;return}
+  moved+=Math.hypot(dx,dy);const r=turn(dx,dy),t=performance.now(),q=Math.max(8,t-lt);lv=[r[0]/q,r[1]/q];lt=t});
+const up=e=>{if(!pts.delete(e.pointerId))return;gap=0;if(pts.size)return;
+  if(moved<7&&e.type==='pointerup'&&C.length){const b=cv.getBoundingClientRect(),c=at(e.clientX-b.left,e.clientY-b.top),G=game();
+    if(!c){label=null;dirty=true}
+    else if(G.end||G.g.includes(c.code)){label=c.code;dirty=true;tell(c.code)}
+    else if(S.opt.tap)guess(c.code);
+    else{label=null;dirty=true;$('msg').textContent='Not guessed yet. Type its name if you know it.'}}
+  else if(lv&&performance.now()-lt<60&&!calm)vel=lv};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0016))},{passive:false});
+cv.addEventListener('keydown',e=>{const m={ArrowLeft:[40,0],ArrowRight:[-40,0],ArrowUp:[0,40],ArrowDown:[0,-40]}[e.key];if(m){e.preventDefault();spin=false;fly=null;turn(...m)}else if(e.key==='+'||e.key==='=')zoom(1.3);else if(e.key==='-')zoom(1/1.3)});
+$('in').onclick=()=>zoom(1.5);$('out').onclick=()=>zoom(1/1.5);
+
+/* ---------- search ---------- */
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,'and').replace(/\bst\.? /g,'saint ').replace(/[^a-z ]+/g,' ').replace(/\s+/g,' ').trim();
+const lev=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const n=[i];for(let j=1;j<=b.length;j++)n[j]=Math.min(p[j]+1,n[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=n}return p[b.length]};
+const find=t=>{const q=norm(t);if(!q)return[];const out=[];
+  for(const c of C){let s=99;for(const[i,k]of c.keys.entries()){const z=i?.5:0;if(k===q)s=Math.min(s,0);else if(k.startsWith(q))s=Math.min(s,1+z);else if((' '+k).includes(' '+q))s=Math.min(s,2+z)}
+    if(s<99)out.push([s,c])}
+  if(!out.length&&q.length>3)for(const c of C){const d=Math.min(...c.keys.slice(0,-1).concat(c.keys[0]).map(k=>lev(q,k)));if(d<=(q.length>6?3:2))out.push([d,c])}
+  return out.sort((a,b)=>a[0]-b[0]||a[1].name.localeCompare(b[1].name)).slice(0,5).map(x=>x[1])};
+const menu=()=>{const u=$('opts');u.hidden=!shown.length;$('q').setAttribute('aria-expanded',!!shown.length);
+  u.replaceChildren(...shown.map((c,i)=>{const l=document.createElement('li');l.id='o'+i;l.role='option';l.textContent=c.name+(game().g.includes(c.code)?' (guessed)':'');l.setAttribute('aria-selected',i===sel);l.onpointerdown=e=>e.preventDefault();l.onclick=()=>guess(c.code);return l}));
+  sel>=0&&shown.length?$('q').setAttribute('aria-activedescendant','o'+sel):$('q').removeAttribute('aria-activedescendant')};
+$('q').addEventListener('input',()=>{shown=find($('q').value);sel=shown.length?0:-1;menu()});
+$('q').addEventListener('keydown',e=>{if(!shown.length)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sel=(sel+(e.key==='ArrowDown'?1:-1)+shown.length)%shown.length;menu()}if(e.key==='Escape'){shown=[];menu()}});
+$('q').addEventListener('blur',()=>{shown=[];menu()});
+$('q').addEventListener('focus',()=>{if($('q').value){shown=find($('q').value);sel=0;menu()}});
+$('f').addEventListener('submit',e=>{e.preventDefault();const l=shown.length?shown:find($('q').value),c=l[Math.max(0,sel)]||l[0];if(c)guess(c.code);else $('msg').textContent=$('q').value.trim()?'No country matches that. Check the spelling.':'Type a country first.'});
+
+/* ---------- play ---------- */
+const tell=k=>{const G=game(),d=km(k,G.ans),n=byCode[k].name;$('msg').textContent=k===G.ans?n+' is the one.':G.g.includes(k)?(d?`${n}: ${word(d).toLowerCase()}, ${fmt(d)} away.`:`${n} shares a border with it.`):n};
+const finish=w=>{const G=game();G.end=w?'won':'lost';if(S.mode==='daily'){const s=S.stats;s.played++;if(w){s.won++;s.streak=s.last===G.n-1?s.streak+1:1;s.last=G.n;s.best=s.best?Math.min(s.best,G.g.length):G.g.length}else s.streak=0}
+  pulse=performance.now()+700;const c=byCode[G.ans];label=c.code;go(c,c.area<30000?3.5:c.area>3e6?1.1:1.8)};
+const guess=k=>{const G=game();if(G.end)return;$('q').value='';shown=[];menu();
+  if(G.g.includes(k)){tell(k);$('msg').textContent='Already guessed. '+$('msg').textContent}
+  else{G.g.push(k);if(k===G.ans)finish(true);else go(byCode[k]);label=k;paint();tell(k)}
+  if(G.end)$('q').blur();else go2(k);dirty=true;save()};
+const go2=k=>{if(!fly&&!calm)go(byCode[k])};
+const paint=()=>{const G=game(),a=byCode[G.ans],day=S.mode==='daily';
+  $('daily').setAttribute('aria-pressed',day);$('practice').setAttribute('aria-pressed',!day);$('regl').hidden=day;
+  for(const i of['q','go','hint','quit'])$(i).disabled=!!G.end;if(G.h>=3)$('hint').disabled=true;
+  const L=[...new Set(G.g)].sort((x,y)=>(y===G.ans)-(x===G.ans)||km(x,G.ans)-km(y,G.ans)),lastG=G.g.at(-1);
+  $('list').hidden=!L.length;
+  $('list').replaceChildren(...L.map(k=>{const li=document.createElement('li'),b=document.createElement('button'),n=document.createElement('span'),d=document.createElement('span'),u=document.createElement('u'),f=document.createElement('b'),v=km(k,G.ans);
+    n.textContent=byCode[k].name;if(k===lastG&&L.length>1){const e=document.createElement('em');e.textContent='latest';n.append(e)}
+    d.className='num';d.textContent=k===G.ans?'Found it':v?fmt(v):'Shares a border';f.style.cssText=`width:${Math.max(4,heat(v)*100)}%;background:${color(k)}`;u.append(f);b.append(n,d,u);b.onclick=()=>{label=k;go(byCode[k]);tell(k);dirty=true};li.append(b);return li}));
+  const hs=[`It is in ${a.region}.`,`It starts with ${a.name[0]}.`,`Its capital is ${a.capital}.`].slice(0,G.h);$('hints').hidden=!hs.length;$('hints').textContent=hs.join(' ');
+  $('win').hidden=!G.end;
+  if(G.end){$('wt').textContent=(G.end==='won'?'You found ':'It was ')+a.name;const s=S.stats,n=G.g.length;
+    $('wp').textContent=(G.end==='won'?`${n} ${n===1?'guess':'guesses'}${G.h?`, ${G.h} ${G.h===1?'hint':'hints'}`:''}. `:'')+(day?`Streak: ${s.streak}. Best: ${s.best||'none yet'}. A new country arrives at midnight.`:'');
+    $('next').textContent=day?'Play practice':'Play another'}
+  dirty=true};
+const start=()=>{const G=game();label=null;if(!G.end&&!G.g.length){$('msg').textContent=S.mode==='daily'?'Find today’s country. Redder means nearer.':'Find the hidden country. Redder means nearer.'}else tell(G.end?G.ans:G.g.at(-1));paint();save()};
+$('daily').onclick=()=>{S.mode='daily';ensure();start()};
+$('practice').onclick=()=>{S.mode='practice';start()};
+$('next').onclick=()=>{S.mode='practice';if(S.prac.end)newPrac();pos.k=1;start();$('q').focus({preventScroll:true});scrollTo({top:0,behavior:calm?'auto':'smooth'})};
+$('reg').onchange=()=>{S.opt.region=$('reg').value;newPrac();start()};
+$('hint').onclick=()=>{game().h++;paint();save()};
+let sure=0;$('quit').onclick=()=>{if(!sure){$('quit').textContent='Show the answer?';sure=setTimeout(()=>{sure=0;$('quit').textContent='Give up'},3000);return}clearTimeout(sure);sure=0;$('quit').textContent='Give up';finish(false);paint();$('msg').textContent='The answer was '+byCode[game().ans].name+'.';save()};
+for(const i of['borders','tap','miles'])$(i).onchange=()=>{S.opt[i]=$(i).checked;start()};
+$('share').onclick=async()=>{const G=game(),sq=G.g.map(k=>{if(k===G.ans)return'🟩';const d=km(k,G.ans);return d<500?'🟥':d<3500?'🟧':d<7000?'🟨':'⬜'}).join('');
+  const t=`Hot latitude ${S.mode==='daily'?'#'+G.n:'practice'}: ${G.end==='won'?G.g.length+(G.g.length===1?' guess':' guesses'):'gave up'}\n${sq}`;
+  try{await navigator.clipboard.writeText(t);$('share').textContent='Copied'}catch{$('msg').textContent=t}setTimeout(()=>$('share').textContent='Copy result',1800)};
+
+/* ---------- boot ---------- */
+const ro=new ResizeObserver(size);ro.observe(cv);
+const mo=new MutationObserver(()=>dirty=true);mo.observe(document.documentElement,{attributes:true});
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>dirty=true);
+document.fonts?.ready.then(()=>dirty=true);
+document.addEventListener('visibilitychange',()=>{dirty=true;if(!document.hidden&&C.length&&S.daily.n!==today()){ensure();if(S.mode==='daily')start()}});
+size();requestAnimationFrame(loop);
+const boot=async d=>{
+  try{
+    const r=await fetch('countries.json');if(!r.ok)throw 0;
+    let txt='';const rd=r.body.getReader(),td=new TextDecoder();let n=0;for(;;){const{done,value}=await rd.read();if(done)break;n+=value.length;txt+=td.decode(value,{stream:true});$('msg').textContent=`Loading the map, ${Math.round(n/1024)} KB…`}
+    const rows=JSON.parse(txt+td.decode());
+    LAND=prep(rows.filter(x=>!x.code).flatMap(x=>x.shape));
+    C=rows.filter(x=>x.code).map((x,i)=>({...x,i,polys:prep(x.shape),v:vec(...x.at),keys:[x.name,...x.also].map(norm)}));
+    byCode=Object.fromEntries(C.map(c=>[c.code,c]));
+  }catch{$('msg').textContent='The map did not load. Reload the page to try again.';return}
+  let o=d&&d.opt?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch{}
+  if(o&&o.opt){const z=fresh();S={...z,...o,stats:{...z.stats,...o.stats},opt:{...z.opt,...o.opt}}}
+  ensure();for(const i of['borders','tap','miles'])$(i).checked=S.opt[i];$('reg').value=S.opt.region;
+  window.claude?.hot?.snapshot?.(()=>S);
+  start();
+};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
